@@ -93,14 +93,12 @@ def emit_for_task(
                 seeds = valid[:]
 
     if allow_uncached_candidates:
-        seen = known_seeds | set(seeds or [])
-        extra: list[int] = []
+        seeds = seeds or []
         seed = base_seed
-        while len(seen) + len(extra) < requested_candidates:
-            if seed not in seen:
-                extra.append(seed)
+        while len(seeds) < requested_candidates:
+            if seed not in known_seeds:
+                seeds.append(seed)
             seed += 1
-        seeds = (seeds or []) + extra
         mode = f"{mode}+uncached_candidates({len(seeds)})"
 
     lines: list[str] = []
@@ -110,7 +108,8 @@ def emit_for_task(
         cursor = 0
         for shard_id in range(total_workers):
             target_count = shard_base + (1 if shard_id < shard_rem else 0)
-            candidate_count = max(target_count, target_count * seed_multiplier)
+            spare_seeds = max(0, len(seeds) - cursor - (total_episodes - episode_offset))
+            candidate_count = target_count + min(spare_seeds, target_count * (seed_multiplier - 1))
             ch = seeds[cursor:cursor + candidate_count]
             cursor += candidate_count
             if len(ch) < target_count:
